@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard EDG M'Mali - Analytics</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f7fa;
+            color: #333;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .header h1 { font-size: 24px; }
+        .header .user { font-size: 14px; opacity: 0.9; }
+        .container {
+            padding: 30px;
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .kpi-grid {
+            grid-column: span 8;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+        .kpi {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .kpi-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+            margin: 10px 0;
+        }
+        .kpi-label {
+            font-size: 13px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .kpi-change {
+            font-size: 12px;
+            color: #10b981;
+            margin-top: 5px;
+        }
+        .chart-card { grid-column: span 6; min-height: 350px; }
+        .chat-widget {
+            grid-column: span 4;
+            grid-row: span 2;
+            position: sticky;
+            top: 20px;
+        }
+        .chart-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #333;
+        }
+        .chat-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 12px 12px 0 0;
+            font-weight: 600;
+        }
+        .chat-messages {
+            height: 400px;
+            overflow-y: auto;
+            padding: 15px;
+            background: #f9fafb;
+        }
+        .message {
+            margin: 10px 0;
+            padding: 10px 15px;
+            border-radius: 8px;
+            max-width: 80%;
+        }
+        .message.user {
+            background: #667eea;
+            color: white;
+            margin-left: auto;
+            text-align: right;
+        }
+        .message.bot {
+            background: white;
+            border: 1px solid #e5e7eb;
+        }
+        .suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 15px;
+            padding: 10px;
+            background: #f9fafb;
+            border-radius: 8px;
+        }
+        .suggestion-chip {
+            padding: 8px 15px;
+            background: white;
+            border: 1px solid #667eea;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 13px;
+            color: #667eea;
+            transition: all 0.2s;
+        }
+        .suggestion-chip:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
+        }
+        .chat-input {
+            display: flex;
+            padding: 15px;
+            border-top: 1px solid #e5e7eb;
+        }
+        .chat-input input {
+            flex: 1;
+            padding: 10px 15px;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .chat-input button {
+            margin-left: 10px;
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .chat-input button:hover { background: #5568d3; }
+        .refresh-btn {
+            padding: 8px 20px;
+            background: white;
+            color: #667eea;
+            border: 1px solid #667eea;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .refresh-btn:hover { background: #f0f4ff; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div>
+            <h1>🤖 Dashboard EDG M'Mali - Analytics Temps Réel</h1>
+            <div class="user">Mise à jour: <span id="lastUpdate"></span></div>
+        </div>
+        <button class="refresh-btn" onclick="refreshData()">🔄 Actualiser</button>
+    </div>
+
+    <div class="container">
+        <!-- KPIs -->
+        <div class="kpi-grid">
+            <div class="kpi">
+                <div class="kpi-label">Conversations (24h)</div>
+                <div class="kpi-value" id="kpiConversations">0</div>
+                <div class="kpi-change">+0% vs hier</div>
+            </div>
+            <div class="kpi">
+                <div class="kpi-label">Temps Réponse Moyen</div>
+                <div class="kpi-value" id="kpiResponseTime">0s</div>
+                <div class="kpi-change">SLA: <2.5s</div>
+            </div>
+            <div class="kpi">
+                <div class="kpi-label">Taux Résolution</div>
+                <div class="kpi-value" id="kpiResolution">0%</div>
+                <div class="kpi-change">Sans escalade 117</div>
+            </div>
+            <div class="kpi">
+                <div class="kpi-label">Satisfaction</div>
+                <div class="kpi-value" id="kpiSatisfaction">0%</div>
+                <div class="kpi-change">Sentiment positif</div>
+            </div>
+        </div>
+
+        <!-- Chart: Intents Distribution -->
+        <div class="card chart-card">
+            <div class="chart-title">📊 Distribution des Intentions</div>
+            <canvas id="intentChart"></canvas>
+        </div>
+
+        <!-- Chart: Response Times -->
+        <div class="card chart-card">
+            <div class="chart-title">⚡ Temps de Réponse</div>
+            <canvas id="timeChart"></canvas>
+        </div>
+
+        <!-- Chat Widget -->
+        <div class="card chat-widget">
+            <div class="chat-header">💬 M'Mali - Assistant EDG</div>
+            <div class="chat-messages" id="chatMessages"></div>
+            <div class="suggestions" id="suggestions"></div>
+            <div class="chat-input">
+                <input type="text" id="chatInput" placeholder="Posez votre question..." onkeypress="if(event.key==='Enter') sendMessage()">
+                <button onclick="sendMessage()">Envoyer</button>
+            </div>
+        </div>
+
+        <!-- Chart: Conversations Timeline -->
+        <div class="card chart-card">
+            <div class="chart-title">📈 Timeline des Conversations</div>
+            <canvas id="timelineChart"></canvas>
+        </div>
+
+        <!-- Chart: Sentiment Analysis -->
+        <div class="card chart-card">
+            <div class="chart-title">😊 Analyse de Sentiment</div>
+            <canvas id="sentimentChart"></canvas>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8003';
+        let intentChart, timeChart, timelineChart, sentimentChart;
+
+        // Initialize Charts
+        function initCharts() {
+            // Intent Chart
+            intentChart = new Chart(document.getElementById('intentChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Paiement', 'Panne', 'Facturation', 'Abonnement', 'Economie', 'Contact'],
+                    datasets: [{
+                        data: [0, 0, 0, 0, 0, 0],
+                        backgroundColor: ['#667eea', '#34d399', '#fbbf24', '#f87171', '#60a5fa', '#a78bfa']
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: true }
+            });
+
+            // Time Chart
+            timeChart = new Chart(document.getElementById('timeChart'), {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Temps (ms)',
+                        data: [],
+                        borderColor: '#667eea',
+                        tension: 0.4,
+                        fill: true,
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+
+            // Timeline Chart
+            timelineChart = new Chart(document.getElementById('timelineChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['00h', '04h', '08h', '12h', '16h', '20h'],
+                    datasets: [{
+                        label: 'Conversations',
+                        data: [5, 8, 25, 35, 30, 12],
+                        backgroundColor: '#667eea'
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: true }
+            });
+
+            // Sentiment Chart
+            sentimentChart = new Chart(document.getElementById('sentimentChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['Positif', 'Neutre', 'Négatif'],
+                    datasets: [{
+                        data: [60, 30, 10],
+                        backgroundColor: ['#10b981', '#6b7280', '#ef4444']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    indexAxis: 'y'
+                }
+            });
+        }
+
+        // Send Message
+        async function sendMessage(message = null) {
+            const input = document.getElementById('chatInput');
+            const msg = message || input.value.trim();
+            if (!msg) return;
+
+            // Add user message
+            addMessage(msg, 'user');
+            input.value = '';
+
+            try {
+                const response = await fetch(`${API_URL}/api/chat/text`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: msg, user_id: 'dashboard' })
+                });
+
+                const data = await response.json();
+                addMessage(data.response, 'bot');
+                
+                // Update suggestions
+                updateSuggestions(data.suggestions);
+
+                // Update analytics
+                refreshData();
+            } catch (error) {
+                addMessage('Erreur: ' + error.message, 'bot');
+            }
+        }
+
+        function updateSuggestions(suggestions) {
+            const suggestionsDiv = document.getElementById('suggestions');
+            suggestionsDiv.innerHTML = '';
+            
+            if (suggestions && suggestions.length > 0) {
+                suggestions.forEach(sugg => {
+                    const chip = document.createElement('div');
+                    chip.className = 'suggestion-chip';
+                    chip.textContent = sugg;
+                    chip.onclick = () => sendMessage(sugg);
+                    suggestionsDiv.appendChild(chip);
+                });
+            }
+        }
+
+        function addMessage(text, type) {
+            const messagesDiv = document.getElementById('chatMessages');
+            const msg = document.createElement('div');
+            msg.className = `message ${type}`;
+            msg.textContent = text;
+            messagesDiv.appendChild(msg);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        // Refresh Analytics Data
+        async function refreshData() {
+            try {
+                const response = await fetch(`${API_URL}/api/analytics`);
+                const data = await response.json();
+
+                // Update KPIs
+                document.getElementById('kpiConversations').textContent = data.total_conversations;
+                document.getElementById('kpiResponseTime').textContent = data.avg_response_time.toFixed(1) + 's';
+                document.getElementById('kpiResolution').textContent = data.resolution_rate + '%';
+                document.getElementById('kpiSatisfaction').textContent = data.satisfaction_rate + '%';
+
+                // Update Intent Chart
+                const intents = data.intents;
+                intentChart.data.datasets[0].data = [
+                    intents.paiement || 0,
+                    intents.panne || 0,
+                    intents.facturation || 0,
+                    intents.abonnement || 0,
+                    intents.economie || 0,
+                    intents.contact || 0
+                ];
+                intentChart.update();
+
+                // Update Time Chart
+                timeChart.data.labels = data.response_times.map((_, i) => i + 1);
+                timeChart.data.datasets[0].data = data.response_times;
+                timeChart.update();
+
+                // Update last update time
+                document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString('fr-FR');
+            } catch (error) {
+                console.error('Refresh error:', error);
+            }
+        }
+
+        // Initialize
+        initCharts();
+        refreshData();
+        setInterval(refreshData, 10000); // Refresh every 10s
+    </script>
+</body>
+</html>

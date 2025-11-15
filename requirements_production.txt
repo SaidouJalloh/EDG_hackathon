@@ -1,0 +1,56 @@
+# # EDG M'MALI - Solution Production Complete
+# # Installation: pip install -r requirements_production.txt
+
+# # Web Framework
+# fastapi==0.109.0
+# uvicorn[standard]==0.27.0
+# python-multipart==0.0.6
+
+# # HTTP & Configuration
+# requests==2.31.0
+# python-dotenv==1.0.0
+# httpx==0.26.0
+
+# # RAG & Vector Database
+# chromadb==0.4.22
+# sentence-transformers==2.3.1
+
+# # Data Processing
+# pandas==2.2.0
+# openpyxl==3.1.2
+
+# # Caching & Performance
+# cachetools==5.3.2
+
+# # Utilities
+# tqdm==4.66.1
+
+
+
+
+# EDG M'MALI - Solution Production Complete
+# Installation: pip install -r requirements_production.txt
+
+# Web Framework
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+python-multipart==0.0.6
+
+# HTTP & Configuration
+requests==2.31.0
+python-dotenv==1.0.0
+httpx==0.26.0
+
+# RAG & Vector Database
+chromadb==0.4.22
+sentence-transformers==2.3.1
+
+# Data Processing
+pandas==2.2.0
+openpyxl==3.1.2
+
+# Caching & Performance
+cachetools==5.3.2
+
+# Utilities
+tqdm==4.66.1
